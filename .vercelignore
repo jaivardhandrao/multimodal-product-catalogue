@@ -1,0 +1,13 @@
+# Keep the upload small + deterministic. NOTE: catalogue_intel/data/ is
+# gitignored but MUST ship (index.npz + catalogue.json power the live search),
+# so we do NOT exclude it here — only the unused Chroma store.
+.venv
+**/__pycache__
+*.pyc
+.git
+.github
+.pytest_cache
+node_modules
+catalogue_intel/data/chroma
+*.docx
+PRD.md

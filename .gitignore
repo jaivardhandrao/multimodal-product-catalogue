@@ -219,3 +219,4 @@ __marimo__/
 
 # Generated catalogue artefacts (rebuilt by `make ingest`)
 catalogue_intel/data/
+.vercel

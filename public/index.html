@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Multimodal Product Catalogue</title>
+<style>
+  :root {
+    --bg: #0b0f1a; --panel: #131a2b; --panel2: #1b2540; --line: #263250;
+    --txt: #e6ecf7; --muted: #8a97b3; --accent: #6ea8fe; --accent2: #9d7bff;
+    --good: #36c98f; --chip: #223052;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #1a2350 0%, transparent 60%), var(--bg);
+    color: var(--txt); min-height: 100vh;
+  }
+  header {
+    padding: 28px 24px 8px; max-width: 1100px; margin: 0 auto;
+  }
+  h1 { margin: 0 0 4px; font-size: 24px; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px 24px 64px; }
+  .searchbar {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 16px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  input[type="text"] {
+    flex: 1; min-width: 220px; background: var(--panel2); border: 1px solid var(--line);
+    color: var(--txt); padding: 12px 14px; border-radius: 10px; font-size: 15px; outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--accent); }
+  button {
+    background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #07101f;
+    border: 0; padding: 12px 18px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 14px;
+  }
+  button:disabled { opacity: .55; cursor: default; }
+  .ghost { background: var(--chip); color: var(--txt); font-weight: 600; }
+  label.upload {
+    background: var(--chip); color: var(--txt); padding: 12px 14px; border-radius: 10px;
+    cursor: pointer; font-size: 14px; border: 1px dashed var(--line); white-space: nowrap;
+  }
+  input[type="file"] { display: none; }
+  .preview { display: flex; align-items: center; gap: 10px; }
+  .preview img { height: 44px; width: 44px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); }
+  .clearimg { color: var(--muted); cursor: pointer; font-size: 13px; text-decoration: underline; }
+  .meta { color: var(--muted); font-size: 13px; min-height: 18px; }
+  .meta b { color: var(--accent); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; margin-top: 20px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+    display: flex; flex-direction: column; cursor: pointer; transition: transform .12s, border-color .12s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+  .card img { width: 100%; aspect-ratio: 1/1; object-fit: cover; background: var(--panel2); }
+  .card .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .card .title { font-weight: 700; font-size: 15px; }
+  .card .desc { color: var(--muted); font-size: 13px; line-height: 1.4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--chip); color: var(--txt); font-size: 11px; padding: 3px 8px; border-radius: 999px; }
+  .score { color: var(--good); font-size: 12px; font-weight: 700; }
+  .cat { color: var(--accent2); font-size: 11px; text-transform: uppercase; letter-spacing: .5px; }
+  .section-title { margin: 26px 0 4px; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: var(--good); color: #04140d; padding: 10px 18px; border-radius: 10px; font-weight: 700;
+    opacity: 0; transition: opacity .2s; pointer-events: none; font-size: 14px; }
+  .toast.show { opacity: 1; }
+  .empty { color: var(--muted); padding: 40px 0; text-align: center; }
+  a.analytics { color: var(--accent); font-size: 13px; text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛋️ Multimodal Product Catalogue</h1>
+  <div class="sub">Search by text, by image, or both — agentic search over a small furniture catalogue (gpt-4o-mini + text-embedding-3-small).</div>
+</header>
+
+<div class="wrap">
+  <div class="searchbar">
+    <div class="row">
+      <input id="q" type="text" placeholder="e.g. comfortable blue office chair…" />
+      <label class="upload" for="img">📷 Add image</label>
+      <input id="img" type="file" accept="image/*" />
+      <button id="go">Search</button>
+      <button id="reset" class="ghost">Reset</button>
+    </div>
+    <div class="row" id="previewRow" style="display:none">
+      <div class="preview"><img id="previewImg" alt="query" /><span class="clearimg" id="clearImg">remove image</span></div>
+    </div>
+    <div class="meta" id="meta"></div>
+  </div>
+
+  <div class="section-title" id="resultsTitle">Catalogue</div>
+  <div class="grid" id="grid"><div class="empty">Loading catalogue…</div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SESSION = "web-" + Math.floor(performance.now()).toString(36);
+let imageDataUrl = null;
+let lastQueryId = null;
+
+const $ = (id) => document.getElementById(id);
+const grid = $("grid");
+
+function toast(msg) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 1400);
+}
+
+function chip(label, val) { return val ? `<span class="chip">${label}: ${val}</span>` : ""; }
+
+function card(p, withScore) {
+  const a = p.attributes || {};
+  const chips = [chip("colour", a.colour), chip("material", a.material), chip("style", a.style), chip("shape", a.shape)].join("");
+  const score = withScore && p.score != null ? `<span class="score">${(p.score * 100).toFixed(1)}% match</span>` : "";
+  return `<div class="card" data-id="${p.id}">
+    <img src="${p.image_url}" loading="lazy" alt="${p.title}" />
+    <div class="body">
+      <div class="cat">${p.category}</div>
+      <div class="title">${p.title}</div>
+      ${score}
+      <div class="desc">${p.description || ""}</div>
+      <div class="chips">${chips}</div>
+    </div>
+  </div>`;
+}
+
+function render(items, withScore) {
+  if (!items.length) { grid.innerHTML = `<div class="empty">No matches.</div>`; return; }
+  grid.innerHTML = items.map((p) => card(p, withScore)).join("");
+  grid.querySelectorAll(".card").forEach((el) => {
+    el.addEventListener("click", () => registerClick(el.dataset.id));
+  });
+}
+
+async function loadCatalogue() {
+  try {
+    const r = await fetch("/api/products");
+    const items = await r.json();
+    $("resultsTitle").textContent = "Catalogue";
+    render(items, false);
+  } catch (e) {
+    grid.innerHTML = `<div class="empty">Could not load catalogue: ${e}</div>`;
+  }
+}
+
+async function doSearch() {
+  const text = $("q").value.trim();
+  if (!text && !imageDataUrl) { toast("Type something or add an image"); return; }
+  $("go").disabled = true;
+  $("meta").innerHTML = "Searching…";
+  grid.innerHTML = `<div class="empty">Searching…</div>`;
+  try {
+    const r = await fetch("/api/search", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: text || null, image: imageDataUrl, session_id: SESSION }),
+    });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.detail || r.status); }
+    const data = await r.json();
+    lastQueryId = data.query_id;
+    $("resultsTitle").textContent = "Results";
+    $("meta").innerHTML = `Intent <b>${data.intent}</b> · routed to <b>${data.dispatched_agent}</b> · ${data.matches.length} hits · ${data.latency_ms} ms`;
+    render(data.matches, true);
+  } catch (e) {
+    $("meta").innerHTML = "";
+    grid.innerHTML = `<div class="empty">Search failed: ${e.message}</div>`;
+  } finally {
+    $("go").disabled = false;
+  }
+}
+
+async function registerClick(id) {
+  toast("Opened " + id);
+  try {
+    await fetch("/api/click", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: SESSION, query_id: lastQueryId }),
+    });
+  } catch (e) { /* non-fatal */ }
+}
+
+$("img").addEventListener("change", (ev) => {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    imageDataUrl = reader.result;
+    $("previewImg").src = imageDataUrl;
+    $("previewRow").style.display = "flex";
+  };
+  reader.readAsDataURL(file);
+});
+
+$("clearImg").addEventListener("click", () => {
+  imageDataUrl = null; $("img").value = ""; $("previewRow").style.display = "none";
+});
+
+$("go").addEventListener("click", doSearch);
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
+$("reset").addEventListener("click", () => {
+  $("q").value = ""; imageDataUrl = null; $("img").value = "";
+  $("previewRow").style.display = "none"; $("meta").innerHTML = ""; loadCatalogue();
+});
+
+loadCatalogue();
+</script>
+</body>
+</html>

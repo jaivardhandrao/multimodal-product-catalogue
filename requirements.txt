@@ -5,4 +5,6 @@ pillow>=10.0
 python-dotenv>=1.0
 rich>=13.0
 pytest>=8.0
-langchain-chroma>=0.1.4   # persistent vector DB backend (Chroma)
+fastapi>=0.110            # web API for the search UI (api/index.py)
+uvicorn>=0.29            # local dev server: uvicorn api.index:app
+# langchain-chroma>=0.1.4  # optional Chroma backend; numpy is the default/served path

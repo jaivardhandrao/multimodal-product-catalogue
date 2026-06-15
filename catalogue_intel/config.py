@@ -53,15 +53,28 @@ DATA_DIR = PKG_DIR / "data"
 INDEX_PATH = DATA_DIR / "index.npz"          # numpy VectorIndex persistence
 CHROMA_DIR = DATA_DIR / "chroma"             # Chroma persistent vector DB
 CATALOGUE_JSON = DATA_DIR / "catalogue.json"  # enriched product metadata
-ANALYTICS_DB = DATA_DIR / "analytics.db"      # sqlite analytics store
+# ANALYTICS_DB is set below, after DATA_DIR creation (it may be redirected to a
+# writable temp dir on a read-only serverless filesystem).
 
-# Vector store backend: "chroma" (langchain-chroma, persistent) or "numpy".
-# We embed once (batched) with the official OpenAI SDK and hand Chroma the
-# precomputed vectors — Chroma never re-embeds, so the RPM budget is unaffected.
-VECTOR_BACKEND = os.environ.get("VECTOR_BACKEND", "chroma")
+# Vector store backend: "numpy" (in-memory cosine, persisted to .npz — the
+# canonical PRD path, zero native deps, ideal for serverless) or "chroma"
+# (langchain-chroma, persistent). We embed once (batched) with the official
+# OpenAI SDK; neither backend ever re-embeds, so the RPM budget is unaffected.
+VECTOR_BACKEND = os.environ.get("VECTOR_BACKEND", "numpy")
 CHROMA_COLLECTION = "catalogue"
 
-DATA_DIR.mkdir(exist_ok=True)
+try:
+    DATA_DIR.mkdir(exist_ok=True)
+except OSError:
+    # Read-only filesystem (e.g. serverless): the data dir is shipped pre-built,
+    # so there is nothing to create. Writes (analytics) go to a temp dir instead.
+    pass
+
+# Analytics DB location: on a read-only deploy, point at a writable temp dir.
+ANALYTICS_DB = DATA_DIR / "analytics.db"
+if os.environ.get("CATALOGUE_READONLY_FS") == "1":
+    import tempfile
+    ANALYTICS_DB = Path(tempfile.gettempdir()) / "catalogue_analytics.db"
 
 
 def require_api_key() -> str:
