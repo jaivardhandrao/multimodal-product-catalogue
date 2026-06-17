@@ -106,8 +106,7 @@ class MultimodalSearchAgent:
 
         # 2. Embed both signals separately in the shared text-embedding space.
         if text and text.strip():
-            vec_text = self._client.embed(text)
-            vec_caption = self._client.embed(caption)
+            vec_text, vec_caption = self._client.embed([text, caption])
             # 3a. PRIMARY: weighted mean of the two embeddings keeps both live.
             fused = self._fuse(vec_text, vec_caption, w_text)
         else:

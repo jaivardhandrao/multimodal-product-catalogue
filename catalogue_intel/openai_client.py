@@ -94,8 +94,9 @@ class OpenAIClient:
                     last_exc = exc
                 else:
                     raise
-            sleep = min(config.BACKOFF_CAP, config.BACKOFF_BASE * (2 ** attempt))
-            time.sleep(sleep)
+            if attempt < config.MAX_RETRIES - 1:
+                sleep = min(config.BACKOFF_CAP, config.BACKOFF_BASE * (2 ** attempt))
+                time.sleep(sleep)
         raise RuntimeError(f"OpenAI call failed after {config.MAX_RETRIES} retries") from last_exc
 
     # -- embeddings ------------------------------------------------------- #
